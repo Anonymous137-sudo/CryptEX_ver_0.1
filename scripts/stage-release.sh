@@ -68,8 +68,9 @@ copy_if_exists "${DIST_DIR}/cryptexqt_windows_x86_64.exe"
 
 (
   cd "${OUT_DIR}"
-  rm -f SHA256SUMS.txt
-  find . -maxdepth 1 -mindepth 1 -type f -print0 | sort -z | xargs -0 shasum -a 256 > SHA256SUMS.txt
+  tmp_sums="$(mktemp)"
+  find . -maxdepth 1 -mindepth 1 -type f ! -name 'SHA256SUMS.txt' -print0 | sort -z | xargs -0 shasum -a 256 > "${tmp_sums}"
+  mv "${tmp_sums}" SHA256SUMS.txt
 )
 
 echo "[stage-release] staged release assets in ${OUT_DIR}"
