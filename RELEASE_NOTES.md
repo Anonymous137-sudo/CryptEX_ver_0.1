@@ -1,58 +1,46 @@
-# CryptEX v0.6.3 Release Notes
+# CryptEX v0.6.4 Release Notes
 
 Public contact: `Anon-Sec-BTCC@proton.me`
 
-These notes describe the CryptEX `v0.6.3` maintenance release as of April 2026. This release focuses on unifying the GUI and CLI mining paths so they operate on one backend chain state, while carrying forward the recent chain-repair, activation, and external-worker hardening work.
+These notes describe the CryptEX `v0.6.4` maintenance release as of July 16, 2026. This release focuses on network convergence and startup reliability: equal-height forks now reconcile correctly, peer sync state is tracked more accurately, and the GUI recovers stale backend binary paths instead of crashing on launch.
 
 ## Highlights
 
-- Unified the GUI miner and CLI miner around the live backend RPC session instead of maintaining a separate `gui-miner` blockchain state
-- Added RPC-backed mining to `cryptexd mine`, using `getblocktemplate` plus `submitblock` as the single mining control path
-- Removed the GUI mined-block replay glue that existed only because of the old split datadir model
-- Kept the external SHA3-512 PoW worker architecture intact, including the dedicated ARM64 and x86_64 handwritten assembly workers
-- Carried forward the recent fixes for chain repair, activation-path integrity, stale-template rejection diagnostics, and bundled daemon/worker sync
+- Fixed equal-height fork convergence so peers on competing tips now request headers and resolve to the better branch instead of stalling
+- Strengthened peer announced-height tracking and header-driven sync state so cross-platform nodes stay aligned during reorganizations and catch-up
+- Hardened block handling so accepted side-branch blocks trigger follow-up header sync instead of being misread as active-tip advancement
+- Added GUI backend path recovery, allowing the desktop app to fall back to the bundled daemon when a saved path points to a stale or deleted development build
+- Added focused regressions for equal-height fork resolution and missing-block tail repair
 
-## Unified Mining
+## Network Convergence
 
-- `cryptexd mine` now supports:
-  - `--rpc-url`
-  - `--rpcuser`
-  - `--rpcpassword`
-  - `--rpcallowselfsigned`
-  - `--rpccacert`
-- In RPC-backed mining mode, the miner no longer opens its own `Blockchain` instance
-- The miner now fetches candidate blocks from the running backend with `getblocktemplate`
-- Found blocks are submitted back through `submitblock` on the same backend that the GUI wallet and dashboard are already using
-- The GUI mining page now launches this RPC-backed path by default, using the active backend RPC settings from the desktop client
+- `VERSION` messages now advertise the authoritative attached-chain height instead of cached local metadata
+- The node now requests headers on handshake even when a peer is at the same height, which is the case that previously let divergent tips linger
+- `HEADERS` processing now infers and stores the remote height as batches arrive
+- `INV` and `BLOCK` handling now drive headers-first reconciliation when a peer reveals blocks from a different branch
+- Active-tip rebroadcast only happens when the accepted block actually advanced the canonical tip
 
-## Desktop Behavior Changes
+## Desktop Startup Recovery
 
-- The GUI miner no longer defaults to a dedicated `gui-miner` subdirectory for blockchain state
-- The GUI no longer parses `MinedBlockHex` from miner stdout and resubmits it itself
-- The old pending mined-block reconciliation flow was removed from the GUI refresh cycle
-- Mining status text and hints in the GUI were updated to reflect the new single-backend model
+- Saved backend executable paths are now validated before launch
+- Missing backend paths automatically fall back to the bundled daemon
+- Development-build paths are treated as transient and replaced with the bundled daemon inside release app bundles
+- The GUI persists the recovered backend path back into settings and logs the recovery in the system log
 
-## Chain Integrity and Acceptance
+## Test and Repair Coverage
 
-- Preserved the recent active-chain repair behavior for stale and broken local tails
-- Preserved the safer activation-path handling so valid candidates are resolved before live active state is mutated
-- Preserved the hardened tip-candidate diagnostics used when a PoW worker result is rejected after validation
-- Preserved the macOS bundle refresh behavior so the Qt app launches the same daemon and worker binaries that were just rebuilt
-
-## PoW Worker Notes
-
-- ARM64 macOS and Linux builds continue to use dedicated handwritten assembly workers
-- Linux x86_64 and Windows x86_64 continue to ship dedicated handwritten assembly workers with AVX2-focused nonce search
-- Consensus still remains entirely in the daemon; workers only search nonce ranges and return candidate results
+- Added a regression for equal-height fork resolution after the winning branch extends
+- Updated the missing-block active-tail repair regression to use fully valid mined blocks under `regtest`
+- Added a simple test filter/trace mechanism so sync and repair regressions can be run directly during release validation
 
 ## Packaging and Release Infrastructure
 
-- Updated release metadata to `v0.6.3` across the desktop app, docs, and packaging helpers
+- Updated release metadata to `v0.6.4` across the desktop app, docs, and packaging helpers
 - Rebuilt the release assets from the current source tree before tagging
 - Regenerated staged release artifacts and SHA-256 checksums for the GitHub release payload
 
 ## Upgrade Guidance
 
-- Replace older app bundles with the `v0.6.3` binaries before starting the GUI miner
-- Existing legacy `gui-miner` folders from older runs are not auto-deleted, but new GUI mining sessions no longer rely on them
-- If you previously depended on standalone local-chain mining behavior, switch to backend-RPC mining so wallet, dashboard, node state, and mining all stay aligned
+- Replace older app bundles with the `v0.6.4` binaries before starting the GUI or miner
+- If a node was saved with a stale backend executable path, launch the new GUI once and let it rewrite the saved path to the bundled daemon
+- For cross-platform testing, run both nodes on the same `v0.6.4` build so the equal-height fork reconciliation logic matches on both sides

@@ -1,6 +1,6 @@
 # CryptEX
 
-Current release: `v0.6.3`
+Current release: `v0.6.4`
 
 Public contact: `Anon-Sec-BTCC@proton.me`
 
@@ -17,6 +17,7 @@ CryptEX is a C++ SHA3-512 cryptocurrency with full 512-bit proof-of-work math, a
 - Multi-threaded solo mining with sync-before-mining behavior and `--block-cycles`
 - Unified mining flow so the GUI miner and CLI/backend mine against the same live backend chain state instead of separate local chain copies
 - P2P networking with peer exchange, DNS seeds, LAN/WLAN auto-discovery, headers-first sync, and cumulative-work chain selection
+- Equal-height fork recovery and stronger peer-header reconciliation so mixed-platform nodes converge instead of idling on competing tips
 - JSON-RPC for node, wallet, mining, chat, and operator functions
 - Address-first P2P messenger with public forum, private history, voice relay, and media composers
 - Secure public/private chat support with forum-style views and direct directory actions
