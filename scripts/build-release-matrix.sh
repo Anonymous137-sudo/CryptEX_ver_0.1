@@ -207,7 +207,8 @@ build_linux_target() {
      rm -rf ${build_dir} && \
      cmake -S /src -B ${build_dir} -DCMAKE_BUILD_TYPE=Release >/dev/null && \
      cmake --build ${build_dir} --target cryptexd cryptex_tests cryptex_powminer cryptexqt -j4 >/dev/null && \
-     /src/scripts/package-linux-appimage.sh ${arch} /src ${build_dir}"
+     /src/scripts/package-linux-appimage.sh ${arch} /src ${build_dir} && \
+     /src/scripts/validate-linux-appimage.sh ${arch} /src ${build_dir}"
   cp "${BUILD_ROOT}/linux-${arch}/cryptexd_linux" "${DIST_DIR}/cryptexd_linux_${arch}"
   cp "${BUILD_ROOT}/linux-${arch}/cryptex_tests" "${DIST_DIR}/cryptex_tests_linux_${arch}"
   cp "${BUILD_ROOT}/linux-${arch}/cryptex_powminer_linux" "${DIST_DIR}/cryptex_powminer_linux_${arch}"
